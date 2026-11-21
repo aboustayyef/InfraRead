@@ -54,7 +54,7 @@
         <PostContentSkeleton v-else />
       </div>
     </div>
-    <div class="fixed flex bottom-4 left-4 space-x-4">
+    <div class="fixed flex bottom-4 right-6 space-x-4">
       <button
         v-if="shown"
         @click="$emit('exit-post', post)"
