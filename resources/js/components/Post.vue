@@ -2,28 +2,36 @@
   <div class="realtive">
     <div
       id="post-view"
+      ref="postView"
       class="fixed inset-0 w-full h-[100dvh] overflow-y-auto transition duration-75 ease-out transform bg-white"
       :class="{ 'translate-x-full': !shown, 'translate-x-0': shown }"
+      @scroll.passive="handleArticleScroll"
     >
       <div
         v-if="shown"
-        class="w-full max-w-4xl px-4 mx-auto mt-12 md:px-14 pb-72 overflow-hidden"
+        class="sticky top-0 z-20 w-full max-w-4xl px-4 pb-2 mx-auto mt-12 bg-white border-b transition-colors duration-150 md:px-14"
+        :class="hasScrolled ? 'border-gray-200' : 'border-transparent'"
       >
-        <div class="pb-4 mb-6 border-b border-gray-200">
-          <a :href="post.url">
-            <h1
-              class="text-xl md:text-3xl font-semibold text-gray-900 max-w-prose"
-            >
-              {{ post.title }}
-            </h1>
-          </a>
-          <h2
-            class="mt-2 text-lg md:text-xl font-semibold uppercase text-primary"
+        <a :href="post.url">
+          <h1
+            class="text-xl md:text-3xl font-semibold text-gray-900 max-w-prose"
           >
-            {{ post.source.name }}
-          </h2>
-          <h3 class="mt-2 md:mt-6 text-gray-300">{{ post.time_ago }}</h3>
-          <div class="mt-4">
+            {{ post.title }}
+          </h1>
+        </a>
+        <h2
+          class="mt-2 text-lg md:text-xl font-semibold uppercase text-primary"
+        >
+          {{ post.source.name }}
+        </h2>
+      </div>
+      <div
+        v-if="shown"
+        class="w-full max-w-4xl px-4 mx-auto md:px-14 pb-72 overflow-hidden"
+      >
+        <div class="pt-1 pb-2 mb-4 border-b border-gray-200">
+          <h3 class="text-gray-300">{{ post.time_ago }}</h3>
+          <div class="mt-1">
             🔗&nbsp;<a class="text-primary ml-2 text-sm" :href="post.url"
               >{{ post.url }}
             </a>
@@ -54,39 +62,41 @@
         <PostContentSkeleton v-else />
       </div>
     </div>
-    <div class="fixed flex bottom-4 right-6 space-x-4">
-      <button
-        v-if="shown"
-        @click="$emit('exit-post', post)"
-        class="flex items-center justify-center w-16 h-16 bg-gray-800 rounded-full shadow-md group hover:bg-gray-600"
-      >
-        <svg
-          class="h-10 text-white"
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
+    <div class="fixed inset-x-0 bottom-4 w-full max-w-4xl px-6 mx-auto pointer-events-none md:px-14">
+      <div class="flex justify-end space-x-4 pointer-events-auto">
+        <button
+          v-if="shown"
+          @click="$emit('exit-post', post)"
+          class="flex items-center justify-center w-16 h-16 bg-gray-800 rounded-full shadow-md group hover:bg-gray-600"
         >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M6 18L18 6M6 6l12 12"
-          />
-        </svg>
-      </button>
-      <SaveLaterButton
-        :shown="shown"
-        :url="post.url"
-        :read-later-service="readLaterService"
-        :acknowledged-url="acknowledgedReadLaterUrl"
-        @save-later="$emit('save-later', $event)"
-      ></SaveLaterButton>
-      <SummarizeButton
-        v-show="shown"
-        :post="post.id"
-        @summarized="handleSummary"
-      />
+          <svg
+            class="h-10 text-white"
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M6 18L18 6M6 6l12 12"
+            />
+          </svg>
+        </button>
+        <SaveLaterButton
+          :shown="shown"
+          :url="post.url"
+          :read-later-service="readLaterService"
+          :acknowledged-url="acknowledgedReadLaterUrl"
+          @save-later="$emit('save-later', $event)"
+        ></SaveLaterButton>
+        <SummarizeButton
+          v-show="shown"
+          :post="post.id"
+          @summarized="handleSummary"
+        />
+      </div>
     </div>
   </div>
 </template>
@@ -101,6 +111,7 @@ export default {
   components: { SaveLaterButton, SummarizeButton, PostContentSkeleton, SummarySkeleton },
   data() {
     return {
+      hasScrolled: false,
       quoteExplanations: {},
     };
   },
@@ -109,6 +120,12 @@ export default {
       this.prepareQuoteExplainers();
     },
     "post.id": function () {
+      this.hasScrolled = false;
+      this.$nextTick(() => {
+        if (this.$refs.postView) {
+          this.$refs.postView.scrollTop = 0;
+        }
+      });
       this.prepareQuoteExplainers();
     },
     isLoading: function (newValue) {
@@ -126,6 +143,9 @@ export default {
     this.prepareQuoteExplainers();
   },
   methods: {
+    handleArticleScroll: function (event) {
+      this.hasScrolled = event.currentTarget.scrollTop > 0;
+    },
     handleSummary: function (summary) {
       this.$emit("summary-ready", summary);
     },
