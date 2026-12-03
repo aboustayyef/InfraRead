@@ -24,13 +24,14 @@
         </div>
 
         <div
-            class="relative w-full h-full p-2 pt-12 overflow-y-auto md:p-12"
+            class="relative z-0 w-full h-full px-2 pb-2 overflow-y-auto md:px-12 md:pb-12"
+            @scroll.passive="handleFeedScroll"
         >
             <!-- API Client Test (Phase 5A) -->
             <api-client-test v-if="this.debug == true"></api-client-test>
 
             <!-- Loading Indicator -->
-            <div v-cloak v-if="(posts_loaded == false)">
+            <div v-cloak v-if="(posts_loaded == false)" class="mt-12">
                 <div>
                     <!-- First, the header -->
                     <div class="w-full max-w-7xl mx-auto">
@@ -49,7 +50,9 @@
             <!-- Header -->
             <div
                 v-if="posts_loaded == true"
-                class="flex items-center justify-between mx-auto mb-6 max-w-7xl"
+                ref="feedHeader"
+                class="sticky top-0 z-20 flex items-center justify-between py-2 mx-auto mt-12 mb-6 bg-white max-w-7xl transition-shadow duration-150"
+                :class="{ 'feed-header-sticky': isHeaderSticky }"
             >
                 <!-- Logo -->
                 <a href="/"><IrLogo class="ml-2 h-8 md:h-12" /></a>
@@ -168,6 +171,7 @@ export default {
     data() {
         return {
             debug:false, // Temporarily enable for API testing
+            isHeaderSticky: false,
             posts_loaded: false,
             last_successful_crawl_data: {},
             posts: {},
@@ -311,6 +315,14 @@ export default {
         }
     },
     methods: {
+        handleFeedScroll(event) {
+            const header = this.$refs.feedHeader;
+            const container = event.currentTarget;
+
+            this.isHeaderSticky = Boolean(header)
+                && container.scrollTop > 0
+                && header.getBoundingClientRect().top <= container.getBoundingClientRect().top;
+        },
         handleBeforeUnload(event) {
             if (!this.hasPendingReadLaterSaves) {
                 return;
@@ -643,6 +655,21 @@ export default {
 </script>
 
 <style scoped>
+.feed-header-sticky {
+    box-shadow: 0 6px 8px -4px rgba(0, 0, 0, 0.15);
+    clip-path: inset(0 0 -16px 0);
+}
+
+@screen md {
+    .feed-header-sticky {
+        max-width: 82rem;
+        margin-left: max(-1rem, calc((100% - 82rem) / 2));
+        margin-right: max(-1rem, calc((100% - 82rem) / 2));
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+}
+
 .read-later-progress {
     animation: read-later-progress 1.1s ease-in-out infinite;
     transform-origin: left;
